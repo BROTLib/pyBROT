@@ -5,7 +5,7 @@ from typing import get_type_hints
 
 from aiomqtt import Client, Message, MqttError
 
-from .transport import Transport
+from .transport import LogLine, Transport
 
 log = logging.getLogger(__name__)
 
@@ -41,6 +41,69 @@ def _split_field(field: str) -> tuple[str, str] | None:
             i += 2 if rest[i] == "\\" else 1
         return key, rest[: i + 1]
     return key, rest.partition(" ")[0]
+
+
+def _unescape(text: str, escaped: str) -> str:
+    """Remove the backslash in front of each character of ``escaped`` (a backslash before any other stays)."""
+    out = []
+    i = 0
+    while i < len(text):
+        if text[i] == "\\" and i + 1 < len(text) and text[i + 1] in escaped:
+            i += 1
+        out.append(text[i])
+        i += 1
+    return "".join(out)
+
+
+def _split_unescaped(text: str, sep: str) -> list[str]:
+    """Split at ``sep`` where it is not preceded by a backslash (the escapes stay in the parts)."""
+    parts = []
+    start = 0
+    i = 0
+    while i < len(text):
+        if text[i] == "\\":
+            i += 2
+            continue
+        if text[i] == sep:
+            parts.append(text[start:i])
+            start = i + 1
+        i += 1
+    parts.append(text[start:])
+    return parts
+
+
+def parse_log_line(payload: str) -> tuple[str, str, str | None] | None:
+    """Parse ``log,host=<host>,level=<LEVEL> message="<text>"`` into (level, message, host).
+
+    Returns None for a line without a level or message. A message cut off before its closing quote is
+    returned as far as it goes. An optional trailing timestamp is ignored.
+    """
+    # tag set and field set are separated by the first unescaped space
+    text = payload.strip()
+    head = _split_unescaped(text, " ")[0]
+    if len(head) == len(text):
+        return None
+    tags: dict[str, str] = {}
+    for tag in _split_unescaped(head, ",")[1:]:
+        key, sep, value = tag.partition("=")
+        if sep:
+            tags[key] = _unescape(value, ", =\\")
+    level = tags.get("level")
+
+    # the message may contain unescaped spaces: it runs to its closing quote, not to the next space
+    fields = text[len(head) + 1 :]
+    if not fields.startswith('message="'):
+        return None
+    out = []
+    i = len('message="')
+    while i < len(fields) and fields[i] != '"':
+        if fields[i] == "\\" and i + 1 < len(fields) and fields[i + 1] in '"\\':
+            i += 1
+        out.append(fields[i])
+        i += 1
+    if not level:
+        return None
+    return level, "".join(out), tags.get("host")
 
 
 class MQTTTransport(Transport):
@@ -182,6 +245,13 @@ class MQTTTransport(Transport):
                 setattr(obj, s[-1], val)
 
         if "Log" in msg.topic.value:
+            if isinstance(msg.payload, bytes):
+                parsed = parse_log_line(msg.payload.decode("utf-8", errors="replace"))
+                if parsed is None:
+                    log.debug("Malformed log line on %s: %r", msg.topic.value, msg.payload)
+                else:
+                    level, message, host = parsed
+                    self._emit_log(LogLine(topic=msg.topic.value, level=level, message=message, host=host))
             await self._process_log(msg)
             pass
             # payload = str(msg.payload)[2:-2].split(' message="')
