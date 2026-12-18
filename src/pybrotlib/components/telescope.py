@@ -180,6 +180,22 @@ class BROTTelescope(BROTBase):
         )
 
     @property
+    def offset_derot(self) -> float:
+        """Derotator offset on top of the tracking angle in degrees (not arcseconds like the other offsets)."""
+        return self._telemetry.POSITION.INSTRUMENTAL.DEROT.OFFSET
+
+    async def set_offset_derot(self, offset: float) -> None:
+        """Set the derotator offset on top of the tracking angle.
+
+        Args:
+            offset: Offset in degrees, the PLC accepts +-360.
+        """
+        await self._transport.publish(
+            f"{self._telescope_name}/Telescope/SET",
+            f"command derotatoroffset={offset}",
+        )
+
+    @property
     def status(self) -> TelescopeStatus:
         match self._telemetry.TELESCOPE.READY_STATE:
             case 0.0:

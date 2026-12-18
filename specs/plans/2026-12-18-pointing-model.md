@@ -1,6 +1,6 @@
 # Plan: send and read back the pointing model
 
-Status: proposed (2026-12-18), open questions decided, not started.
+Status: implemented and released in 1.8.0 (2026-12-18). Not yet tested on a PLC (MONET/N).
 
 Issues: [BROTLib/pyBROT#51](https://github.com/BROTLib/pyBROT/issues/51) (send a `pm_*` set),
 [BROTLib/pyBROT#52](https://github.com/BROTLib/pyBROT/issues/52) (telemetry `POINTING.MODEL.*`). Consumers:
@@ -210,10 +210,10 @@ header in pyobs-brot are follow-ups, not part of this change.
       raises with the line; success returns; duplicate `no terms collected` after success ignored; timeout raises
       `PointingModelUnconfirmed`; lines of another site ignored; publish error propagates; lock serialises two calls.
 - [x] README: "Pointing model" section (send, reset, read, exceptions, the cross-process caveat, offsets cleared).
-- [ ] `ruff`, `black`, `pyrefly`, `pytest`.
+- [x] `ruff`, `black`, `pyrefly`, `pytest`.
 - [ ] Test on a PLC (MONET/N): one set, a set with the cabinet on Local, a reset, and check the telemetry float digits.
 - [x] File the BROTLib issue for `pm_clear` (decision 7): [BROTLib/BROTLib#209](https://github.com/BROTLib/BROTLib/issues/209).
-- [ ] Bump to 1.8.0, `specs/index.md` status; close #51 and #52 with the release.
+- [x] Bump to 1.8.0, `specs/index.md` status; close #51 and #52 with the release.
 
 Suggested split: PR 1 telemetry (#52, usable by pyobs-brot on its own); PR 2 log API, then send/reset (#51).
 
