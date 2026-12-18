@@ -127,6 +127,7 @@ class PositionInstrumental:
     ALT: PositionAxis = field(default_factory=PositionAxis)
     AZ: PositionAxis = field(default_factory=PositionAxis)
     FOCUS: PositionAxis = field(default_factory=PositionAxis)
+    DEROT: PositionAxis = field(default_factory=PositionAxis)
 
 
 @dataclass

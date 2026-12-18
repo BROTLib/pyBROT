@@ -33,3 +33,8 @@ async def test_position_falls_back_to_j2000() -> None:
 async def test_position_prefers_icrs_when_both_published() -> None:
     brot = await _brot("0 POSITION.EQUATORIAL.RA_J2000=2.5", "0 POSITION.EQUATORIAL.RA_ICRS=1.5")
     assert brot.telescope.right_ascension == 22.5
+
+
+async def test_derotator_offset_from_telemetry() -> None:
+    brot = await _brot("0 POSITION.INSTRUMENTAL.DEROT.OFFSET=40.0")
+    assert brot.telescope.offset_derot == 40.0
