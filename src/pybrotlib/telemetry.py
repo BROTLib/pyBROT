@@ -77,9 +77,24 @@ class PointingOffsets:
 
 
 @dataclass
+class PointingModel:
+    """Active pointing model, as published by PLCs with a runtime pointing model.
+
+    ``None``/empty means "not published", not zero. ``TERMS`` maps the term names, in the case the PLC publishes
+    them (the same names the ``pm_*`` commands use), to degrees.
+    """
+
+    TYPE: str | None = None
+    ID: str | None = None
+    SOURCE: str | None = None
+    TERMS: dict[str, float] = field(default_factory=dict)
+
+
+@dataclass
 class Pointing:
     OFFSETS: PointingOffsets = field(default_factory=PointingOffsets)
     SLEWTIME: float = 0.0
+    MODEL: PointingModel = field(default_factory=PointingModel)
 
 
 @dataclass

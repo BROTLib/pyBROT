@@ -5,7 +5,7 @@ from typing import get_type_hints
 
 from aiomqtt import Client, Message, MqttError
 
-from .transport import Transport
+from .transport import LogLine, Transport
 
 log = logging.getLogger(__name__)
 
@@ -18,6 +18,9 @@ _RA_FIELDS = frozenset(
         "POSITION.EQUATORIAL.RA_J2000",
     }
 )
+
+_POINTING_MODEL_PREFIX = "POINTING.MODEL."
+_POINTING_MODEL_INFO_FIELDS = frozenset({"TYPE", "ID", "SOURCE"})
 
 _INITIAL_BACKOFF = 1.0
 _MAX_BACKOFF = 30.0
@@ -38,6 +41,69 @@ def _split_field(field: str) -> tuple[str, str] | None:
             i += 2 if rest[i] == "\\" else 1
         return key, rest[: i + 1]
     return key, rest.partition(" ")[0]
+
+
+def _unescape(text: str, escaped: str) -> str:
+    """Remove the backslash in front of each character of ``escaped`` (a backslash before any other stays)."""
+    out = []
+    i = 0
+    while i < len(text):
+        if text[i] == "\\" and i + 1 < len(text) and text[i + 1] in escaped:
+            i += 1
+        out.append(text[i])
+        i += 1
+    return "".join(out)
+
+
+def _split_unescaped(text: str, sep: str) -> list[str]:
+    """Split at ``sep`` where it is not preceded by a backslash (the escapes stay in the parts)."""
+    parts = []
+    start = 0
+    i = 0
+    while i < len(text):
+        if text[i] == "\\":
+            i += 2
+            continue
+        if text[i] == sep:
+            parts.append(text[start:i])
+            start = i + 1
+        i += 1
+    parts.append(text[start:])
+    return parts
+
+
+def parse_log_line(payload: str) -> tuple[str, str, str | None] | None:
+    """Parse ``log,host=<host>,level=<LEVEL> message="<text>"`` into (level, message, host).
+
+    Returns None for a line without a level or message. A message cut off before its closing quote is
+    returned as far as it goes. An optional trailing timestamp is ignored.
+    """
+    # tag set and field set are separated by the first unescaped space
+    text = payload.strip()
+    head = _split_unescaped(text, " ")[0]
+    if len(head) == len(text):
+        return None
+    tags: dict[str, str] = {}
+    for tag in _split_unescaped(head, ",")[1:]:
+        key, sep, value = tag.partition("=")
+        if sep:
+            tags[key] = _unescape(value, ", =\\")
+    level = tags.get("level")
+
+    # the message may contain unescaped spaces: it runs to its closing quote, not to the next space
+    fields = text[len(head) + 1 :]
+    if not fields.startswith('message="'):
+        return None
+    out = []
+    i = len('message="')
+    while i < len(fields) and fields[i] != '"':
+        if fields[i] == "\\" and i + 1 < len(fields) and fields[i + 1] in '"\\':
+            i += 1
+        out.append(fields[i])
+        i += 1
+    if not level:
+        return None
+    return level, "".join(out), tags.get("host")
 
 
 class MQTTTransport(Transport):
@@ -143,6 +209,11 @@ class MQTTTransport(Transport):
             # dict with ALL telemetry
             self.data[key] = value
 
+            # active pointing model: the term names are not known in advance, so they can't go through the walk below
+            if key.upper().startswith(_POINTING_MODEL_PREFIX):
+                self._process_pointing_model(key, value)
+                return
+
             # find object in telemetry tree
             for token in s[:-1]:
                 is_list = False
@@ -174,11 +245,33 @@ class MQTTTransport(Transport):
                 setattr(obj, s[-1], val)
 
         if "Log" in msg.topic.value:
+            if isinstance(msg.payload, bytes):
+                parsed = parse_log_line(msg.payload.decode("utf-8", errors="replace"))
+                if parsed is None:
+                    log.debug("Malformed log line on %s: %r", msg.topic.value, msg.payload)
+                else:
+                    level, message, host = parsed
+                    self._emit_log(LogLine(topic=msg.topic.value, level=level, message=message, host=host))
             await self._process_log(msg)
             pass
             # payload = str(msg.payload)[2:-2].split(' message="')
             # log_message = payload[1]
             # log_level = payload[0].split("level=")[1]
             # self.logMessageReceived.emit(log_level, log_message)
+
+    def _process_pointing_model(self, key: str, value: str) -> None:
+        """Store a ``POINTING.MODEL.*`` field: TYPE/ID/SOURCE as strings, every other name as a term in degrees."""
+        model = self.telemetry.POINTING.MODEL
+        name = key[len(_POINTING_MODEL_PREFIX) :]
+        upper = name.upper()
+        if upper in _POINTING_MODEL_INFO_FIELDS:
+            text = value.removeprefix('"').removesuffix('"')
+            if upper == "TYPE" and model.TYPE is not None and text != model.TYPE:
+                # another model type has other terms: don't keep the old ones around
+                model.TERMS.clear()
+            setattr(model, upper, text)
+        elif name:
+            # original case, so that the keys are exactly the pm_ names
+            model.TERMS[name] = float(value.removesuffix("i"))
 
     async def _process_log(self, msg: Message) -> None: ...

@@ -1,7 +1,26 @@
 import asyncio
+import logging
 import time
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
 
 from ..telemetry import Telemetry
+
+log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class LogLine:
+    """One line of the PLC log topic (``{site}/Log``)."""
+
+    topic: str
+    level: str
+    message: str
+    host: str | None = None
+
+
+LogListener = Callable[[LogLine], None]
 
 
 class Transport:
@@ -20,6 +39,7 @@ class Transport:
         self.plc_online: bool | None = None
         self._closing = asyncio.Event()
         self._last_message_at: float | None = None
+        self._log_listeners: list[LogListener] = []
 
     async def close(self) -> None:
         self._closing.set()
@@ -39,3 +59,37 @@ class Transport:
         if self._last_message_at is None:
             return None
         return time.monotonic() - self._last_message_at
+
+    def add_log_listener(self, listener: LogListener) -> None:
+        """Call ``listener(line)`` for every line received on a log topic. Must not block."""
+        self._log_listeners.append(listener)
+
+    def remove_log_listener(self, listener: LogListener) -> None:
+        if listener in self._log_listeners:
+            self._log_listeners.remove(listener)
+
+    def _emit_log(self, line: LogLine) -> None:
+        # a failing listener must not stop the others or the message loop
+        for listener in list(self._log_listeners):
+            try:
+                listener(line)
+            except Exception:
+                log.exception("Error in log listener for %s.", line.topic)
+
+    @asynccontextmanager
+    async def watch_log(self, topic: str) -> AsyncIterator["asyncio.Queue[LogLine]"]:
+        """Collect the lines of one log topic (exact match) while the context is open.
+
+        Open it before sending the command whose answer is wanted, the PLC may answer while still sending.
+        """
+        queue: asyncio.Queue[LogLine] = asyncio.Queue()
+
+        def listener(line: LogLine) -> None:
+            if line.topic == topic:
+                queue.put_nowait(line)
+
+        self.add_log_listener(listener)
+        try:
+            yield queue
+        finally:
+            self.remove_log_listener(listener)
