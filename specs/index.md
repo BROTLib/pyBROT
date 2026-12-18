@@ -1,5 +1,7 @@
 # Design/planning docs
 
+- `plans/2026-12-18-pointing-model.md` — `POINTING.MODEL.*` telemetry, log-topic listener API and
+  `set_pointing_model`/`reset_pointing_model` for the PLC's runtime `pm_*` set, closing pyBROT#51 and #52.
 - `plans/2026-10-08-influx-timestamp-parsing.md` — parse the optional trailing Influx timestamp on
   telemetry lines so retained values from BROTLib#38 don't read as `False`/raise, closing pyBROT#40.
 - `plans/2026-09-22-weather-sources.md` — pluggable `WeatherSource` (pyobs-weather + local

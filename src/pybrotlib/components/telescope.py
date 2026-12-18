@@ -1,5 +1,6 @@
 from enum import Enum
 
+from ..telemetry import PointingModel
 from ..transport import Transport
 from .base import BROTBase
 
@@ -202,6 +203,12 @@ class BROTTelescope(BROTBase):
                 return GlobalTelescopeStatus.INFO
             case _:
                 return GlobalTelescopeStatus.UNKNOWN
+
+    @property
+    def pointing_model(self) -> PointingModel | None:
+        """Active pointing model, or None while the PLC does not publish one."""
+        model = self._telemetry.POINTING.MODEL
+        return model if model.TYPE is not None else None
 
     @property
     def initpark(self) -> float:
