@@ -198,8 +198,8 @@ header in pyobs-brot are follow-ups, not part of this change.
 - [x] Tests (`tests/test_pointing_model_telemetry.py`): `TYPE`/`ID`/`SOURCE` with quotes and empty `""`; terms in original case,
       also mixed case (`C_mAl_tau`); `data` has the raw keys; no model fields: everything `None`/empty; int suffix and
       trailing timestamp on a term; `TYPE` change clears `TERMS`.
-- [ ] `LogLine`, `parse_log_line`, listeners, `watch_log`; `_process_log` hook still called.
-- [ ] Tests (`tests/test_mqtttransport_log.py`): WARNING and INFO lines; escaped quote and backslash in the message;
+- [x] `LogLine`, `parse_log_line`, listeners, `watch_log`; `_process_log` hook still called.
+- [x] Tests (`tests/test_mqtttransport_log.py`): WARNING and INFO lines; escaped quote and backslash in the message;
       escaped space/comma in host; truncated line without closing quote; missing `level`; non-UTF-8 payload; listener
       exception does not stop others; `watch_log` filters on the topic and unregisters on exit.
 - [ ] `exceptions.py`; `set_pointing_model`, `reset_pointing_model`; export from `pybrotlib`.
