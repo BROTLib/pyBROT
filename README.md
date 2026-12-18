@@ -48,6 +48,35 @@ in hours; for those, pass `MQTTTransport(..., ra_in_hours=True)` and pybrotlib c
 The default (`ra_in_hours=False`) is for PLCs that already publish degrees. The unit cannot be
 detected from the message, so set this per telescope, together with the PLC update.
 
+## Pointing model
+
+PLCs with a runtime pointing model (BROTLib 0.38.0 and later) take a new set of terms over MQTT. Read the
+active model from `brot.telescope.pointing_model` (`None` while the PLC does not publish one; `TYPE`, `ID`,
+`SOURCE` and `TERMS`, term names as in the model, values in degrees).
+
+```python
+await brot.telescope.set_pointing_model(
+    {"AOFF": 0.1, "BNP": -0.02, "AN_A": 0.0, "AE_A": 0.0, "NPAE": 0.0, "EOFF": 0.2, "AN_E": 0.0, "AE_E": 0.0, "TF": 0.0},
+    model_id="2026-12-18",
+)
+await brot.telescope.reset_pointing_model()  # back to the values built into the PLC
+```
+
+- All terms of the model are required, names are case sensitive, values must be finite and at most 10 deg
+  (the PLC has tighter limits per term). `model_id` is 1 to 31 characters of `A-Z a-z 0-9 _ . : + -`. Invalid
+  input raises `ValueError` before anything is sent.
+- The PLC answers only on the log topic (`<telescope>/Log`). The call waits up to `timeout` (5 s) after the last
+  message: `PointingModelRefused` (with the PLC's log line in `.message`) if it refused or dropped the set,
+  `PointingModelUnconfirmed` if there was no answer. Then the set may or may not be active, check
+  `pointing_model`. Confirmation is the INFO line of MONETcommon or, for other PLCs, telemetry showing the new
+  set.
+- The PLC refuses while the cabinet switch is on Local and while the telescope is tracking or slewing, and
+  clears the alt/az offsets after accepting a set.
+- Other clients (BROTgui, another pyobs) sending a set to the same PLC at the same time are not locked out, their
+  terms would merge with yours on the PLC.
+- Log lines are available to your own code too: `transport.add_log_listener(callback)` or
+  `async with transport.watch_log(f"{name}/Log") as queue`.
+
 ## Components
 
 Each `BROT` instance exposes one component per subsystem, all constructed from the same

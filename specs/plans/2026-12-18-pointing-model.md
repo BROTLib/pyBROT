@@ -202,14 +202,14 @@ header in pyobs-brot are follow-ups, not part of this change.
 - [x] Tests (`tests/test_mqtttransport_log.py`): WARNING and INFO lines; escaped quote and backslash in the message;
       escaped space/comma in host; truncated line without closing quote; missing `level`; non-UTF-8 payload; listener
       exception does not stop others; `watch_log` filters on the topic and unregisters on exit.
-- [ ] `exceptions.py`; `set_pointing_model`, `reset_pointing_model`; export from `pybrotlib`.
-- [ ] Tests (`tests/test_telescope_pointing.py`, fake transport as in `test_telescope_commands.py`, feeding log lines from
+- [x] `exceptions.py`; `set_pointing_model`, `reset_pointing_model`; export from `pybrotlib`.
+- [x] Tests (`tests/test_telescope_pointing.py`, fake transport as in `test_telescope_commands.py`, feeding log lines from
       `publish()`): chunking at 254/255/256 characters (against the hard limit) and at the margin constant; 8-field cap;
       `pm_apply` last; field order; `multi_field_commands=False` one per message; validation (NaN, inf, > 10, bad name,
       `ID` as term, id with space/comma/quote/32 chars, names differ from telemetry `TERMS`) sends nothing; refusal
       raises with the line; success returns; duplicate `no terms collected` after success ignored; timeout raises
       `PointingModelUnconfirmed`; lines of another site ignored; publish error propagates; lock serialises two calls.
-- [ ] README: "Pointing model" section (send, reset, read, exceptions, the cross-process caveat, offsets cleared).
+- [x] README: "Pointing model" section (send, reset, read, exceptions, the cross-process caveat, offsets cleared).
 - [ ] `ruff`, `black`, `pyrefly`, `pytest`.
 - [ ] Test on a PLC (MONET/N): one set, a set with the cabinet on Local, a reset, and check the telemetry float digits.
 - [x] File the BROTLib issue for `pm_clear` (decision 7): [BROTLib/BROTLib#209](https://github.com/BROTLib/BROTLib/issues/209).
