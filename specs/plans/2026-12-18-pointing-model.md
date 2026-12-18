@@ -193,9 +193,9 @@ header in pyobs-brot are follow-ups, not part of this change.
 
 ## Checklist
 
-- [ ] `PointingModel` + `Pointing.MODEL`; `TERMS` special case and `TYPE` change in `_process_message`;
+- [x] `PointingModel` + `Pointing.MODEL`; `TERMS` special case and `TYPE` change in `_process_message`;
       `BROTTelescope.pointing_model`.
-- [ ] Tests (`tests/test_mqtttransport.py`): `TYPE`/`ID`/`SOURCE` with quotes and empty `""`; terms in original case,
+- [x] Tests (`tests/test_pointing_model_telemetry.py`): `TYPE`/`ID`/`SOURCE` with quotes and empty `""`; terms in original case,
       also mixed case (`C_mAl_tau`); `data` has the raw keys; no model fields: everything `None`/empty; int suffix and
       trailing timestamp on a term; `TYPE` change clears `TERMS`.
 - [ ] `LogLine`, `parse_log_line`, listeners, `watch_log`; `_process_log` hook still called.

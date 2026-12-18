@@ -19,6 +19,9 @@ _RA_FIELDS = frozenset(
     }
 )
 
+_POINTING_MODEL_PREFIX = "POINTING.MODEL."
+_POINTING_MODEL_INFO_FIELDS = frozenset({"TYPE", "ID", "SOURCE"})
+
 _INITIAL_BACKOFF = 1.0
 _MAX_BACKOFF = 30.0
 
@@ -143,6 +146,11 @@ class MQTTTransport(Transport):
             # dict with ALL telemetry
             self.data[key] = value
 
+            # active pointing model: the term names are not known in advance, so they can't go through the walk below
+            if key.upper().startswith(_POINTING_MODEL_PREFIX):
+                self._process_pointing_model(key, value)
+                return
+
             # find object in telemetry tree
             for token in s[:-1]:
                 is_list = False
@@ -180,5 +188,20 @@ class MQTTTransport(Transport):
             # log_message = payload[1]
             # log_level = payload[0].split("level=")[1]
             # self.logMessageReceived.emit(log_level, log_message)
+
+    def _process_pointing_model(self, key: str, value: str) -> None:
+        """Store a ``POINTING.MODEL.*`` field: TYPE/ID/SOURCE as strings, every other name as a term in degrees."""
+        model = self.telemetry.POINTING.MODEL
+        name = key[len(_POINTING_MODEL_PREFIX) :]
+        upper = name.upper()
+        if upper in _POINTING_MODEL_INFO_FIELDS:
+            text = value.removeprefix('"').removesuffix('"')
+            if upper == "TYPE" and model.TYPE is not None and text != model.TYPE:
+                # another model type has other terms: don't keep the old ones around
+                model.TERMS.clear()
+            setattr(model, upper, text)
+        elif name:
+            # original case, so that the keys are exactly the pm_ names
+            model.TERMS[name] = float(value.removesuffix("i"))
 
     async def _process_log(self, msg: Message) -> None: ...
