@@ -180,6 +180,11 @@ class BROTTelescope(BROTBase):
         )
 
     @property
+    def derot_angle(self) -> float:
+        """Absolute derotator angle in degrees, including the tracking angle and the offset."""
+        return self._telemetry.POSITION.INSTRUMENTAL.DEROT.CURRPOS
+
+    @property
     def offset_derot(self) -> float:
         """Derotator offset on top of the tracking angle in degrees (not arcseconds like the other offsets)."""
         return self._telemetry.POSITION.INSTRUMENTAL.DEROT.OFFSET
