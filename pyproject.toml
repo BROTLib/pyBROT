@@ -1,6 +1,6 @@
 [project]
 name = "pyBROTlib"
-version = "1.9.0"
+version = "1.10.0"
 description = "MQTT interface to BROT telescopes"
 readme = "README.md"
 authors = [{ name = "Tim-Oliver Husser", email = "thusser@uni-goettingen.de" }, { name = "Lukas Melzig", email = "lukas.melzig@stud.uni-goettingen.de" }]
@@ -42,5 +42,5 @@ target-version = ['py311']
 asyncio_mode = "auto"
 
 [build-system]
-requires = ["uv_build>=0.9.8,<0.10.0"]
+requires = ["uv_build>=0.14,<0.15"]
 build-backend = "uv_build"
