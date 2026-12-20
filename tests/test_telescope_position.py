@@ -38,3 +38,9 @@ async def test_position_prefers_icrs_when_both_published() -> None:
 async def test_derotator_offset_from_telemetry() -> None:
     brot = await _brot("0 POSITION.INSTRUMENTAL.DEROT.OFFSET=40.0")
     assert brot.telescope.offset_derot == 40.0
+
+
+async def test_derotator_angle_from_telemetry() -> None:
+    brot = await _brot("0 POSITION.INSTRUMENTAL.DEROT.CURRPOS=91.6", "0 POSITION.INSTRUMENTAL.DEROT.OFFSET=40.0")
+    assert brot.telescope.derot_angle == 91.6
+    assert brot.telescope.offset_derot == 40.0
