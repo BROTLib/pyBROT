@@ -1,6 +1,6 @@
 # Plan: record command refusals from the PLC log topic
 
-Status: implemented and released in 1.12.0 (2026-12-21). Not yet tested on a PLC (MONET/N with the key on Local).
+Status: implemented and released in 1.12.0 (2026-12-21). Tested on MONET/N with the key on Local (2026-12-21).
 
 Repos: pybrotlib, pyobs-brot (consumer, `pyobs-brot/specs/plans/2026-12-21-command-refusals.md`)
 
@@ -69,4 +69,7 @@ verb filter, `since` window, most recent of several verbs, `raise_if_refused`, l
 ## Open
 
 - [x] Commit, release (1.12.0).
-- [ ] Check on MONET/N with the key on Local that the log lines arrive as expected. [unverified]
+- [x] Check on MONET/N with the key on Local that the log lines arrive as expected. 2026-12-21, one `power=1` with
+  1.12.0 from the mn venv: the PLC (`CX-83FB9F`) answered `MQTT power refused: cabinet switch on Local` (WARNING) on
+  `MONETN/Log`, `last_refusal("power", since)` returned it after 0.1 s with `local=True`, `READY_STATE` stayed 0.
+  Repeats within 5 s were not tested.
