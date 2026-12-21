@@ -15,4 +15,26 @@ class PointingModelUnconfirmed(PointingModelError):
     check ``BROTTelescope.pointing_model``."""
 
 
-__all__ = ["PointingModelError", "PointingModelRefused", "PointingModelUnconfirmed"]
+class CommandRefused(Exception):
+    """The PLC refused a command and said so on its log topic (``MQTT <verb> refused: <reason>``).
+
+    ``local`` is True when the reason is the cabinet switch on Local: the PLC then refuses every command that moves
+    something or resets it, until somebody turns the key back to Remote. Retrying does not help.
+    """
+
+    def __init__(self, verb: str, reason: str, message: str) -> None:
+        super().__init__(message)
+        self.verb = verb
+        self.reason = reason
+        self.message = message
+
+    @property
+    def local(self) -> bool:
+        return self.reason.startswith(LOCAL_REASON)
+
+
+# the reason BROTLib gives when the cabinet switch is on Local (FB_Comm_MQTT_Influx, F_MqttVerbIsMotion)
+LOCAL_REASON = "cabinet switch on Local"
+
+
+__all__ = ["CommandRefused", "LOCAL_REASON", "PointingModelError", "PointingModelRefused", "PointingModelUnconfirmed"]

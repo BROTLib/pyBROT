@@ -1,4 +1,4 @@
 from .mqtttransport import MQTTTransport
-from .transport import LogLine, Transport
+from .transport import CommandRefusal, LogLine, Transport
 
-__all__ = ["LogLine", "MQTTTransport", "Transport"]
+__all__ = ["CommandRefusal", "LogLine", "MQTTTransport", "Transport"]
