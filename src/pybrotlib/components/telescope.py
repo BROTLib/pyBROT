@@ -189,6 +189,23 @@ class BROTTelescope(BROTBase):
         """Derotator offset on top of the tracking angle in degrees (not arcseconds like the other offsets)."""
         return self._telemetry.POSITION.INSTRUMENTAL.DEROT.OFFSET
 
+    @property
+    def offset_derot_applied(self) -> float:
+        """Part of the derotator offset already applied to the setpoint in degrees. Differs from offset_derot while
+        the PLC ramps a new offset during a track. Needs MONETcommon >= 0.41.0, see has_derot_feedback."""
+        return self._telemetry.POSITION.INSTRUMENTAL.DEROT.OFFSET_APPLIED
+
+    @property
+    def derot_target_distance(self) -> float:
+        """Distance of the derotator from where it ends up, including the rest of an offset ramp, in degrees. Needs
+        MONETcommon >= 0.41.0, see has_derot_feedback."""
+        return self._telemetry.POSITION.INSTRUMENTAL.DEROT.TARGETDISTANCE
+
+    @property
+    def has_derot_feedback(self) -> bool:
+        """Whether the PLC publishes the applied derotator offset and target distance (MONETcommon >= 0.41.0)."""
+        return self._transport.has_field("POSITION.INSTRUMENTAL.DEROT.TARGETDISTANCE")
+
     async def set_offset_derot(self, offset: float) -> None:
         """Set the derotator offset on top of the tracking angle.
 

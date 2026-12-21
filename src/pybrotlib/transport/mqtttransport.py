@@ -208,6 +208,7 @@ class MQTTTransport(Transport):
 
             # dict with ALL telemetry
             self.data[key] = value
+            self._received_fields.add(key.upper())
 
             # active pointing model: the term names are not known in advance, so they can't go through the walk below
             if key.upper().startswith(_POINTING_MODEL_PREFIX):

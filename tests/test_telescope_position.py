@@ -44,3 +44,27 @@ async def test_derotator_angle_from_telemetry() -> None:
     brot = await _brot("0 POSITION.INSTRUMENTAL.DEROT.CURRPOS=91.6", "0 POSITION.INSTRUMENTAL.DEROT.OFFSET=40.0")
     assert brot.telescope.derot_angle == 91.6
     assert brot.telescope.offset_derot == 40.0
+
+
+async def test_derotator_feedback_from_telemetry() -> None:
+    brot = await _brot(
+        "0 POSITION.INSTRUMENTAL.DEROT.OFFSET=40.0",
+        "0 POSITION.INSTRUMENTAL.DEROT.OFFSET_APPLIED=12.5",
+        "0 POSITION.INSTRUMENTAL.DEROT.TARGETDISTANCE=27.5",
+    )
+    assert brot.telescope.has_derot_feedback
+    assert brot.telescope.offset_derot_applied == 12.5
+    assert brot.telescope.derot_target_distance == 27.5
+
+
+async def test_no_derotator_feedback_from_older_plc() -> None:
+    # MONETcommon < 0.41.0 publishes only OFFSET and CURRPOS
+    brot = await _brot("0 POSITION.INSTRUMENTAL.DEROT.OFFSET=40.0", "0 POSITION.INSTRUMENTAL.DEROT.CURRPOS=91.6")
+    assert not brot.telescope.has_derot_feedback
+    assert brot.telescope.derot_target_distance == 0.0
+
+
+async def test_has_field_is_case_insensitive() -> None:
+    brot = await _brot("0 position.instrumental.derot.targetdistance=1.0")
+    assert brot.transport.has_field("POSITION.INSTRUMENTAL.DEROT.TARGETDISTANCE")
+    assert brot.telescope.has_derot_feedback
