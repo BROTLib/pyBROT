@@ -1,6 +1,6 @@
 # Plan: record command refusals from the PLC log topic
 
-Status: implemented (uncommitted, 2026-12-21), not released. Not yet tested on a PLC (MONET/N with the key on Local).
+Status: implemented and released in 1.12.0 (2026-12-21). Not yet tested on a PLC (MONET/N with the key on Local).
 
 Repos: pybrotlib, pyobs-brot (consumer, `pyobs-brot/specs/plans/2026-12-21-command-refusals.md`)
 
@@ -68,5 +68,5 @@ verb filter, `since` window, most recent of several verbs, `raise_if_refused`, l
 
 ## Open
 
-- [ ] Commit, release (presumably 1.12.0).
+- [x] Commit, release (1.12.0).
 - [ ] Check on MONET/N with the key on Local that the log lines arrive as expected. [unverified]
