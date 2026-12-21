@@ -32,6 +32,8 @@ class Transport:
         # message instead of three. Older PLCs only read the first pair and would drop the rest: keep False there.
         self.multi_field_commands = multi_field_commands
         self.data: dict[str, str] = {}
+        # upper-case keys of every telemetry field received so far, see has_field()
+        self._received_fields: set[str] = set()
         self.telemetry = Telemetry()
         self._connected = False
         # PLC presence from the retained {site}/Telemetry/status last-will topic; None = unknown
@@ -59,6 +61,14 @@ class Transport:
         if self._last_message_at is None:
             return None
         return time.monotonic() - self._last_message_at
+
+    def has_field(self, key: str) -> bool:
+        """Whether the PLC has published the telemetry field ``key`` since the transport was created.
+
+        Case-insensitive, e.g. ``POSITION.INSTRUMENTAL.DEROT.TARGETDISTANCE``. Fields of :class:`Telemetry` default to
+        0 or empty, so this tells a field the PLC does not publish (older firmware) from one that is really zero.
+        """
+        return key.upper() in self._received_fields
 
     def add_log_listener(self, listener: LogListener) -> None:
         """Call ``listener(line)`` for every line received on a log topic. Must not block."""
