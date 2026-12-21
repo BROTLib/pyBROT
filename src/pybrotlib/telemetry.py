@@ -118,6 +118,8 @@ class PositionAxis:
     CURRSPEED: float = 0.0
     TARGETDISTANCE: float = 0.0
     OFFSET: float = 0.0
+    # derotator only (MONETcommon#338): the part of OFFSET already applied to the setpoint during a ramp
+    OFFSET_APPLIED: float = 0.0
 
 
 @dataclass
