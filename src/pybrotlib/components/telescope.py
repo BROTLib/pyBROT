@@ -419,7 +419,8 @@ class BROTTelescope(BROTBase):
         await self._transport.publish(f"{self._telescope_name}/Telescope/SET", "command stop=true")
 
     async def park(self) -> None:
-        await self._transport.publish(f"{self._telescope_name}/Telescope/SET", "command park=true")
+        # a number, not true: Telegraf also stores the commands, and InfluxDB drops a point whose field type differs
+        await self._transport.publish(f"{self._telescope_name}/Telescope/SET", "command park=1")
 
     async def reset(self) -> None:
         await self._transport.publish(f"{self._telescope_name}/Telescope/SET", "command reset=1")
