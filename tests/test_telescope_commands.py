@@ -56,3 +56,9 @@ async def test_set_offset_derot_sends_degrees() -> None:
     transport = _FakeTransport(multi_field_commands=False)
     await BROTTelescope(transport, "brot").set_offset_derot(-20.5)
     assert transport.published == [("brot/Telescope/SET", "command derotatoroffset=-20.5")]
+
+
+async def test_park_sends_a_number() -> None:
+    transport = _FakeTransport(multi_field_commands=False)
+    await BROTTelescope(transport, "brot").park()
+    assert transport.published == [("brot/Telescope/SET", "command park=1")]
