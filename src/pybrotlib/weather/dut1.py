@@ -45,7 +45,7 @@ class Dut1Publisher:
         dut1 = self._read()
         if dut1 is None:
             return
-        await self.transport.publish(f"{self.site}/Telescope/SET", f"command dut1={dut1}")
+        await self.transport.publish(self.transport.command_topic(self.site), f"command dut1={dut1}")
 
     def _read(self) -> float | None:
         try:

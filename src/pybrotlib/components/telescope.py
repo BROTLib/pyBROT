@@ -121,7 +121,7 @@ class BROTTelescope(BROTBase):
         return eq.DEC_ICRS
 
     async def track(self, ra: float, dec: float) -> None:
-        topic = f"{self._telescope_name}/Telescope/SET"
+        topic = self._transport.command_topic(self._telescope_name)
         if self._transport.multi_field_commands:
             # one message: no buffer on the PLC that can go stale or mix two targets (BROTLib#39)
             await self._transport.publish(topic, f"command rightascension={ra},declination={dec},track=1")
@@ -131,7 +131,7 @@ class BROTTelescope(BROTBase):
         await self._transport.publish(topic, "command track=1")
 
     async def move(self, alt: float, az: float) -> None:
-        topic = f"{self._telescope_name}/Telescope/SET"
+        topic = self._transport.command_topic(self._telescope_name)
         if self._transport.multi_field_commands:
             await self._transport.publish(topic, f"command elevation={alt},azimuth={az},slew=1")
             return
@@ -145,7 +145,7 @@ class BROTTelescope(BROTBase):
 
     async def set_offset_ha(self, offset: float) -> None:
         await self._transport.publish(
-            f"{self._telescope_name}/Telescope/SET",
+            self._transport.command_topic(self._telescope_name),
             f"command hourangleoffset={offset/3600.}",
         )
 
@@ -155,7 +155,7 @@ class BROTTelescope(BROTBase):
 
     async def set_offset_dec(self, offset: float) -> None:
         await self._transport.publish(
-            f"{self._telescope_name}/Telescope/SET",
+            self._transport.command_topic(self._telescope_name),
             f"command declinationoffset={offset/3600.}",
         )
 
@@ -165,7 +165,7 @@ class BROTTelescope(BROTBase):
 
     async def set_offset_alt(self, offset: float) -> None:
         await self._transport.publish(
-            f"{self._telescope_name}/Telescope/SET",
+            self._transport.command_topic(self._telescope_name),
             f"command elevationoffset={offset/3600.}",
         )
 
@@ -175,7 +175,7 @@ class BROTTelescope(BROTBase):
 
     async def set_offset_az(self, offset: float) -> None:
         await self._transport.publish(
-            f"{self._telescope_name}/Telescope/SET",
+            self._transport.command_topic(self._telescope_name),
             f"command azimuthoffset={offset/3600.}",
         )
 
@@ -213,7 +213,7 @@ class BROTTelescope(BROTBase):
             offset: Offset in degrees, the PLC accepts +-360.
         """
         await self._transport.publish(
-            f"{self._telescope_name}/Telescope/SET",
+            self._transport.command_topic(self._telescope_name),
             f"command derotatoroffset={offset}",
         )
 
@@ -367,7 +367,7 @@ class BROTTelescope(BROTBase):
         active: Callable[[], bool],
     ) -> None:
         messages = self._pack_pointing_fields(fields, self._transport.multi_field_commands)
-        topic = f"{self._telescope_name}/Telescope/SET"
+        topic = self._transport.command_topic(self._telescope_name)
         async with self._pointing_model_lock:
             # open the watcher first: refusals of the data fields arrive while the messages are still going out
             async with self._transport.watch_log(f"{self._telescope_name}/Log") as queue:
@@ -410,20 +410,20 @@ class BROTTelescope(BROTBase):
         return self._telemetry.TELESCOPE.READY_STATE * 100.0
 
     async def power_on(self) -> None:
-        await self._transport.publish(f"{self._telescope_name}/Telescope/SET", "command power=1")
+        await self._transport.publish(self._transport.command_topic(self._telescope_name), "command power=1")
 
     async def power_on_closed(self) -> None:
-        await self._transport.publish(f"{self._telescope_name}/Telescope/SET", "command power=2")
+        await self._transport.publish(self._transport.command_topic(self._telescope_name), "command power=2")
 
     async def stop(self) -> None:
-        await self._transport.publish(f"{self._telescope_name}/Telescope/SET", "command stop=true")
+        await self._transport.publish(self._transport.command_topic(self._telescope_name), "command stop=true")
 
     async def park(self) -> None:
         # a number, not true: Telegraf also stores the commands, and InfluxDB drops a point whose field type differs
-        await self._transport.publish(f"{self._telescope_name}/Telescope/SET", "command park=1")
+        await self._transport.publish(self._transport.command_topic(self._telescope_name), "command park=1")
 
     async def reset(self) -> None:
-        await self._transport.publish(f"{self._telescope_name}/Telescope/SET", "command reset=1")
+        await self._transport.publish(self._transport.command_topic(self._telescope_name), "command reset=1")
 
 
 __all__ = ["BROTTelescope", "TelescopeStatus", "GlobalTelescopeStatus"]

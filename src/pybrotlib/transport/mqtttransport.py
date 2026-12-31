@@ -5,7 +5,7 @@ from typing import get_type_hints
 
 from aiomqtt import Client, Message, MqttError
 
-from .transport import LogLine, Transport
+from .transport import DEFAULT_COMMAND_CHANNEL, LogLine, Transport
 
 log = logging.getLogger(__name__)
 
@@ -107,8 +107,17 @@ def parse_log_line(payload: str) -> tuple[str, str, str | None] | None:
 
 
 class MQTTTransport(Transport):
-    def __init__(self, host: str, port: int, ra_in_hours: bool = False, multi_field_commands: bool = False) -> None:
-        super().__init__(ra_in_hours=ra_in_hours, multi_field_commands=multi_field_commands)
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        ra_in_hours: bool = False,
+        multi_field_commands: bool = False,
+        command_channel: str = DEFAULT_COMMAND_CHANNEL,
+    ) -> None:
+        super().__init__(
+            ra_in_hours=ra_in_hours, multi_field_commands=multi_field_commands, command_channel=command_channel
+        )
 
         self.host = host
         self.port = port
@@ -157,6 +166,7 @@ class MQTTTransport(Transport):
             except MqttError as e:
                 self._connected = False
                 self.plc_online = None
+                self._field_times.clear()
                 self._connected_event.clear()
                 if self._closing.is_set():
                     return
@@ -176,6 +186,7 @@ class MQTTTransport(Transport):
             finally:
                 self._connected = False
                 self.plc_online = None
+                self._field_times.clear()
                 self._connected_event.clear()
 
     async def _process_message(self, msg: Message) -> None:
@@ -244,6 +255,7 @@ class MQTTTransport(Transport):
                 else:
                     val = value.removeprefix('"').removesuffix('"')
                 setattr(obj, s[-1], val)
+                self._field_times[key.upper()] = time.monotonic()
 
         if "Log" in msg.topic.value:
             if isinstance(msg.payload, bytes):

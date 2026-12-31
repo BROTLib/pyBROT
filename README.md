@@ -91,13 +91,17 @@ transport and telescope name:
 - **`roof`** (`BROTRoof`) — roll-off roof state, `open`, `close`, `stop`, `reset`.
 - **`mirrorcovers`** (`BROTMirrorCovers`) — `status`, `open`, `close`.
 
+Commands go to `{site}/Telescope/SET`. A PLC with a second command topic (BROTLib `sTopicSubLocal`, IAG50cm) accepts
+that one also with the cabinet key on Local. A client that has to work in both positions uses it with
+`MQTTTransport(..., command_channel="Local")`, which publishes everything to `{site}/Local/SET`.
+
 All commands are fire-and-forget MQTT publishes; callers are expected to poll telemetry
 (directly, or via the component's status properties) to observe the result.
 
 ## Weather
 
 `pybrotlib.weather` publishes live temperature/humidity/pressure onto a telescope's
-`{site}/Telescope/SET` topic, for sites where a Python process has access to a weather source.
+command topic (`{site}/Telescope/SET` by default), for sites where a Python process has access to a weather source.
 Pick a `WeatherSource` and hand it to a `WeatherPublisher` alongside your transport:
 
 ```python
