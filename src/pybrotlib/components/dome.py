@@ -55,22 +55,22 @@ class BROTDome(BROTBase):
         return self._telemetry.AUXILIARY.DOME.ERROR_STATE != 0
 
     async def open(self) -> None:
-        await self._transport.publish(f"{self._telescope_name}/Telescope/SET", "command dome_open=1")
+        await self._transport.publish(self._transport.command_topic(self._telescope_name), "command dome_open=1")
 
     async def close(self) -> None:
-        await self._transport.publish(f"{self._telescope_name}/Telescope/SET", "command dome_close=1")
+        await self._transport.publish(self._transport.command_topic(self._telescope_name), "command dome_close=1")
 
     async def start_tracking(self) -> None:
-        await self._transport.publish(f"{self._telescope_name}/Telescope/SET", "command dome_track=1")
+        await self._transport.publish(self._transport.command_topic(self._telescope_name), "command dome_track=1")
 
     async def stop_tracking(self) -> None:
-        await self._transport.publish(f"{self._telescope_name}/Telescope/SET", "command dome_track=0")
+        await self._transport.publish(self._transport.command_topic(self._telescope_name), "command dome_track=0")
 
     async def park(self) -> None:
-        await self._transport.publish(f"{self._telescope_name}/Telescope/SET", "command dome_park=1")
+        await self._transport.publish(self._transport.command_topic(self._telescope_name), "command dome_park=1")
 
     async def reset(self) -> None:
-        await self._transport.publish(f"{self._telescope_name}/Telescope/SET", "command dome_reset=1")
+        await self._transport.publish(self._transport.command_topic(self._telescope_name), "command dome_reset=1")
 
 
 __all__ = ["BROTDome", "DomeStatus", "DomeShutterStatus"]
