@@ -61,7 +61,7 @@ class WeatherPublisher:
         for field in _FIELDS:
             value = getattr(reading, field)
             if value is not None:
-                await self.transport.publish(f"{self.site}/Telescope/SET", f"command {field}={value}")
+                await self.transport.publish(self.transport.command_topic(self.site), f"command {field}={value}")
 
     def _is_stale(self, reading: WeatherReading) -> bool:
         if self.max_age is None or reading.time is None:

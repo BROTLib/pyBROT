@@ -33,6 +33,8 @@ _REFUSAL = re.compile(r"^MQTT (?P<verb>\S+) (?:refused|rejected): (?P<reason>.+)
 # still counts for it.
 REFUSAL_REPEAT = 5.0
 
+DEFAULT_COMMAND_CHANNEL = "Telescope"
+
 
 @dataclass(frozen=True)
 class CommandRefusal:
@@ -49,16 +51,26 @@ class CommandRefusal:
 
 
 class Transport:
-    def __init__(self, ra_in_hours: bool = False, multi_field_commands: bool = False) -> None:
+    def __init__(
+        self,
+        ra_in_hours: bool = False,
+        multi_field_commands: bool = False,
+        command_channel: str = DEFAULT_COMMAND_CHANNEL,
+    ) -> None:
         # Legacy PLCs publish RA telemetry in hours, newer ones in degrees (BROTLib#37). Set True for
         # legacy PLCs: RA fields are then multiplied by 15 on receipt, so Telemetry always holds degrees.
         self.ra_in_hours = ra_in_hours
         # PLCs with BROTLib#39 parse several parameter=value pairs per message, so track()/move() can send one
         # message instead of three. Older PLCs only read the first pair and would drop the rest: keep False there.
         self.multi_field_commands = multi_field_commands
+        # Commands go to {site}/{command_channel}/SET. PLCs with a second command topic (BROTLib sTopicSubLocal,
+        # IAG50cm: "Local") accept that one in both positions of the cabinet key, and the default one only in Remote.
+        self.command_channel = command_channel
         self.data: dict[str, str] = {}
         # upper-case keys of every telemetry field received so far, see has_field()
         self._received_fields: set[str] = set()
+        # time.monotonic() of the last value of each field since the broker connection was (re)established
+        self._field_times: dict[str, float] = {}
         self.telemetry = Telemetry()
         self._connected = False
         # PLC presence from the retained {site}/Telemetry/status last-will topic; None = unknown
@@ -96,6 +108,19 @@ class Transport:
         0 or empty, so this tells a field the PLC does not publish (older firmware) from one that is really zero.
         """
         return key.upper() in self._received_fields
+
+    def field_age(self, key: str) -> float | None:
+        """Seconds since the telemetry field ``key`` was last received, None if not since the last (re)connect.
+
+        Case-insensitive like :meth:`has_field`. After a reconnect the value in :class:`Telemetry` is still the old one
+        until the PLC publishes the field again, so check this before relying on a value that must be current.
+        """
+        at = self._field_times.get(key.upper())
+        return None if at is None else time.monotonic() - at
+
+    def command_topic(self, site: str) -> str:
+        """Topic for commands to the PLC of ``site``."""
+        return f"{site}/{self.command_channel}/SET"
 
     def add_log_listener(self, listener: LogListener) -> None:
         """Call ``listener(line)`` for every line received on a log topic. Must not block."""
